@@ -20,17 +20,59 @@ const createPost=async(req,res)=>{
     }
 };
 //Get Post
-const getPosts = async(req,res)=>{
-    try{
-        const post=await Post.find()
-        .populate("author","name email")
-        .sort({createdAt:-1});
+// const getPosts = async(req,res)=>{
+    // try{
+    //     const post=await Post.find()
+    //     .populate("author","name email")
+    //     .sort({createdAt:-1});
 
-        res.json(posts);
+    //     res.json(posts);
+    // }catch(error){
+    //     res.status(500).json({message:"Failed to fetch posts"});
+    // }
+//};
+
+// Pagination
+const getPosts=async(req,res)=>{
+    try{
+        const page=Math.max(1,Number(req.query.Page) || 1);
+        const limit=Math.min(50,Number(req.query.limit) || 10);
+        const skip=(page-1) * limit;
+
+        //count total posts
+        const totalPosts=await Post.countDocuments();
+
+        //optimized query
+
+        const posts=await Post.find()
+        .select("title content author likes createdAt")
+        .populate("author","name email")
+        .sort({createdAt:-1})
+        .skip(skip)
+        .limit(limit);
+
+        //response
+        res.json({
+            success:true,
+            pagination:{
+                page,
+                limit,
+                totalPages:Math.ceil(totalPosts/limit),
+                totalItems:totalPosts,
+
+            },
+            data:posts,
+        });
+
+
+
+
     }catch(error){
         res.status(500).json({message:"Failed to fetch posts"});
     }
 };
+
+
 
 //Get single Post
 const getPostById = async(req,res)=>{
@@ -93,7 +135,7 @@ const likePost = async(req,res)=>{
         if(!post){
            return res.status(404).json({message:"Post not found"});
         }
-        const userId=req.user._id.toString();
+        const userId=req.user._id;
         if(post.likes.includes(userId)){
             //unlike
             post.likes.pull(userId);
