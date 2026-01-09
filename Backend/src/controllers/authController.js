@@ -40,7 +40,7 @@ const loginUser = async (req, res) => {
     const { email, password } = req.body;
     //validate input
     if (!email || !password) {
-      return res.status(400).json({ message: "Email and password required" });
+      return res.status(400).json({ message: "Email and Password required" });
     }
     //find user
     const user = await User.findOne({ email });
